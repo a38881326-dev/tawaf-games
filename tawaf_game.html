@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سباق المجموعات | الطواف والعكوف</title>
+<style>
+  @font-face { font-family: 'AmiriLocal'; src: url('fonts/Amiri-Regular.ttf') format('truetype'); font-weight: normal; }
+  @font-face { font-family: 'AmiriLocal'; src: url('fonts/Amiri-Bold.ttf') format('truetype'); font-weight: bold; }
+  @font-face { font-family: 'TajawalLocal'; src: url('fonts/Tajawal-Regular.ttf') format('truetype'); font-weight: normal; }
+  @font-face { font-family: 'TajawalLocal'; src: url('fonts/Tajawal-Bold.ttf') format('truetype'); font-weight: bold; }
+
+  :root {
+    --em-d: #06251D; --em: #0F5132; --gold: #D4A243; --gold-l: #F8E5B0;
+    --ivory: #FAF6EE; --alert: #B91C1C; --ok: #15803D;
+  }
+  * { box-sizing: border-box; font-family: 'TajawalLocal', Arial, Tahoma, sans-serif; }
+  h1, h2, h3, .amiri { font-family: 'AmiriLocal', Arial, serif; }
+  body {
+    margin: 0; min-height: 100vh;
+    background: radial-gradient(circle at top right, #0F5132, #06251D 70%);
+    color: var(--ivory); overflow-x: hidden;
+  }
+  #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 99; }
+
+  .topbar {
+    background: rgba(6,37,29,0.95); border-bottom: 2.5px solid var(--gold);
+    padding: 10px 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  .topbar h1 { margin: 0; font-size: 24px; color: var(--gold-l); }
+  .tool-btn {
+    background: rgba(212,162,67,0.2); color: var(--gold-l); border: 1.5px solid var(--gold);
+    padding: 7px 14px; border-radius: 999px; font-size: 14px; font-weight: bold; cursor: pointer;
+  }
+  .tool-btn:hover { background: var(--gold); color: var(--em-d); }
+
+  .wrap { max-width: 1180px; margin: 14px auto 28px; padding: 0 18px; }
+
+  /* SETUP SCREEN */
+  .setup-card {
+    background: var(--ivory); color: var(--em-d); border-radius: 26px; padding: 28px;
+    border: 3px solid var(--gold); box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+  }
+  .team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 18px 0; }
+  .team-cfg {
+    background: #fff; border: 2px solid #D4DFD8; border-radius: 16px; padding: 14px;
+  }
+  .team-cfg input[type="text"] {
+    width: 100%; padding: 9px 12px; border-radius: 10px; border: 2px solid #CBD5E1;
+    font-size: 17px; font-weight: bold; margin: 6px 0;
+  }
+  .btn-start {
+    background: linear-gradient(135deg, #0F5132, #06251D); color: var(--gold-l);
+    border: 2.5px solid var(--gold); padding: 14px 38px; border-radius: 16px;
+    font-size: 21px; font-weight: bold; cursor: pointer; display: block; margin: 14px auto 0;
+  }
+
+  /* LIVE SCOREBOARD */
+  .scoreboard {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px;
+    margin-bottom: 14px;
+  }
+  .sb-col {
+    background: rgba(6,37,29,0.88); border: 2px solid rgba(212,162,67,0.45);
+    border-radius: 18px; padding: 10px 14px; position: relative; transition: all 0.3s;
+  }
+  .sb-col.active-buzzer { border-color: #FDE047; box-shadow: 0 0 22px rgba(253,224,71,0.55); transform: scale(1.03); }
+  .crown {
+    display: none; position: absolute; top: -12px; left: 14px;
+    background: var(--gold); color: var(--em-d); padding: 2px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: bold;
+  }
+  .sb-col.leader .crown { display: block; }
+  .bar-track { height: 12px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+  .bar-fill { height: 100%; width: 0%; transition: width 0.5s cubic-bezier(0.34,1.56,0.64,1); border-radius: 99px; }
+
+  /* GAME BOARD */
+  .board {
+    background: var(--ivory); color: var(--em-d); border-radius: 26px; padding: 24px;
+    border: 3px solid var(--gold); box-shadow: 0 24px 60px rgba(0,0,0,0.48);
+  }
+  .board.shake { animation: shake 0.4s ease; }
+  .board.flash-ok { box-shadow: 0 0 40px rgba(21,128,61,0.75); }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-10px)} 50%{transform:translateX(10px)} 75%{transform:translateX(-6px)} }
+
+  .double-banner {
+    display: none; background: linear-gradient(90deg, #B91C1C, #D4A243); color: #fff;
+    padding: 8px 18px; border-radius: 12px; text-align: center; font-weight: bold; font-size: 19px;
+    margin-bottom: 12px;
+  }
+  .double-banner.show { display: block; }
+
+  .buzzer-row {
+    display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+    background: #F1F5F9; padding: 12px; border-radius: 16px; margin-bottom: 16px; border: 1.5px solid #CBD5E1;
+  }
+  .buzz-btn {
+    border: 2.5px solid #fff; color: #fff; padding: 10px 18px; border-radius: 14px;
+    font-size: 16px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+  }
+  .buzz-btn.chosen { outline: 4px solid var(--gold); transform: scale(1.06); }
+
+  .q-head { font-size: 25px; font-weight: bold; color: var(--em-d); margin: 0 0 16px; line-height: 1.5; }
+
+  /* MECHANIC 1: DRAG & DROP BINS */
+  .drag-cards { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-bottom: 16px; }
+  .drag-item {
+    background: #fff; border: 2.5px solid var(--gold); border-radius: 14px; padding: 12px 18px;
+    font-size: 18px; font-weight: bold; cursor: grab; user-select: none;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+  }
+  .drag-item.selected { background: #FEF3C7; border-color: var(--em); }
+  .bins-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .drop-bin {
+    min-height: 115px; border: 3px dashed var(--ok); border-radius: 18px; padding: 14px;
+    background: #F0FDF4; text-align: center; font-weight: bold; font-size: 19px; color: var(--ok);
+    cursor: pointer;
+  }
+  .drop-bin.err-bin { border-color: var(--alert); background: #FEF2F2; color: var(--alert); }
+
+  /* MECHANIC 2: ORDERING */
+  .order-list { display: flex; flex-direction: column; gap: 10px; max-width: 720px; margin: 0 auto; }
+  .ord-item {
+    background: #fff; border: 2px solid var(--em); border-radius: 14px; padding: 12px 16px;
+    display: flex; justify-content: space-between; align-items: center; font-size: 18px; font-weight: bold;
+  }
+  .ord-arrows button {
+    background: var(--em); color: #fff; border: none; border-radius: 8px; padding: 6px 12px;
+    font-size: 16px; font-weight: bold; cursor: pointer; margin-right: 4px;
+  }
+
+  /* MECHANIC 3: DRAG WORD INTO VERSE */
+  .verse-box {
+    background: var(--em-d); color: var(--gold-l); border: 2.5px solid var(--gold);
+    border-radius: 18px; padding: 20px; text-align: center; font-family: 'AmiriLocal', serif;
+    font-size: 28px; line-height: 1.8; margin-bottom: 16px;
+  }
+  .drop-blank {
+    display: inline-block; min-width: 140px; padding: 2px 16px; border-radius: 10px;
+    background: rgba(255,255,255,0.14); border: 2px dashed var(--gold-l); color: #fff;
+  }
+
+  /* MECHANIC 4: TIMED TRUE/FALSE WITH CIRCULAR RING */
+  .tf-wrap { display: grid; grid-template-columns: 120px 1fr; gap: 18px; align-items: center; }
+  @media (max-width: 650px) { .tf-wrap { grid-template-columns: 1fr; } }
+  .tf-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .tf-btn {
+    padding: 20px; border-radius: 16px; font-size: 22px; font-weight: bold; cursor: pointer; border: 2.5px solid;
+  }
+  .tf-t { background: #DCFCE7; border-color: var(--ok); color: #14532D; }
+  .tf-f { background: #FEE2E2; border-color: var(--alert); color: #7F1D1D; }
+
+  .fb-box {
+    margin-top: 14px; padding: 14px 18px; border-radius: 14px; font-size: 17px; font-weight: bold; display: none;
+  }
+  .fb-box.ok { display: block; background: #DCFCE7; border: 2px solid var(--ok); color: #14532D; }
+  .fb-box.err { display: block; background: #FEE2E2; border: 2px solid var(--alert); color: #7F1D1D; }
+  .next-btn {
+    margin-top: 14px; background: var(--em); color: #fff; border: none; padding: 12px 28px;
+    border-radius: 12px; font-size: 18px; font-weight: bold; cursor: pointer; float: left; display: none;
+  }
+
+  /* PODIUM */
+  .podium-wrap {
+    display: none; background: var(--ivory); color: var(--em-d); border-radius: 26px; padding: 32px 24px;
+    border: 3px solid var(--gold); text-align: center;
+  }
+  .podium { display: flex; justify-content: center; align-items: flex-end; gap: 18px; margin: 26px 0; flex-wrap: wrap; }
+  .pod-step {
+    width: 170px; border-radius: 18px 18px 0 0; padding: 16px 10px; color: #fff; font-weight: bold;
+  }
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="topbar">
+  <h1>سباق المجموعات — الطواف والعكوف (الدرس ١٢)</h1>
+  <div style="display:flex; gap:8px;">
+    <button class="tool-btn" id="muteBtn" onclick="toggleMute()">الصوت: مفعّل</button>
+    <button class="tool-btn" onclick="toggleFS()">ملء الشاشة</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <!-- SETUP -->
+  <div class="setup-card" id="setupScreen">
+    <h2 class="amiri" style="margin:0 0 6px; font-size:30px; text-align:center;">إعداد المجموعات المتنافسة (٢ إلى ٤ مجموعات)</h2>
+    <p style="text-align:center; color:#475569; margin:0 0 12px;">أدخل أسماء المجموعات واختر لون كل مجموعة. مفاتيح الجرس السريع: (A / L / Z / M)</p>
+    <div style="text-align:center; margin-bottom:10px;">
+      <label style="font-weight:bold;">عدد المجموعات: </label>
+      <select id="teamCount" onchange="renderSetup()" style="padding:6px 14px; border-radius:10px; font-size:16px; font-weight:bold;">
+        <option value="2">٢ مجموعات</option>
+        <option value="3">٣ مجموعات</option>
+        <option value="4" selected>٤ مجموعات</option>
+      </select>
+    </div>
+    <div class="team-grid" id="teamInputs"></div>
+    <button class="btn-start" onclick="startGame()">ابدأ سباق المجموعات</button>
+  </div>
+
+  <!-- GAME -->
+  <div id="gameScreen" style="display:none;">
+    <div class="scoreboard" id="scoreboard"></div>
+    <div class="board" id="gameBoard">
+      <div class="double-banner" id="doubleBanner">جولة مفاجئة: مضاعفة النقاط (×٢)!</div>
+      <div class="buzzer-row" id="buzzerRow"></div>
+      <div style="font-size:14px; font-weight:bold; color:#0F5132; margin-bottom:6px;">
+        الجولة <span id="rNum">١</span> من ٦ — <span id="rType"></span>
+      </div>
+      <h2 class="q-head" id="qHead"></h2>
+      <div id="host"></div>
+      <div id="fbBox" class="fb-box"></div>
+      <button id="nextBtn" class="next-btn" onclick="nextRound()">التالي (السهم الأيسر ←)</button>
+      <div style="clear:both;"></div>
+    </div>
+  </div>
+
+  <!-- PODIUM -->
+  <div class="podium-wrap" id="podiumScreen">
+    <h2 class="amiri" style="font-size:38px; margin:0 0 8px;">منصة التتويج — وسام التميز في التوحيد</h2>
+    <p id="winnerTxt" style="font-size:24px; color:var(--ok); font-weight:bold;"></p>
+    <div class="podium" id="podium"></div>
+    <button class="btn-start" onclick="location.reload()">إعادة اللعب</button>
+  </div>
+</div>
+
+<script>
+const KEYS = ['A', 'L', 'Z', 'M'];
+const DEF_COLS = ['#0F5132', '#0369A1', '#B45309', '#6D28D9'];
+const DEF_NAMES = ['فريق الإخلاص', 'فريق التوحيد', 'فريق الهداية', 'فريق الصدق'];
+let teams = [], activeTeam = 0, roundIdx = 0, muted = false, tfTimer = null, selectedDrag = null;
+
+function toggleMute() { muted = !muted; document.getElementById('muteBtn').textContent = muted ? 'الصوت: مكتوم' : 'الصوت: مفعّل'; }
+function toggleFS() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});
+  else document.exitFullscreen().catch(()=>{});
+}
+function tone(freq, dur=0.25, type='triangle') {
+  if (muted) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.connect(g); g.connect(ctx.destination);
+    osc.type = type; osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    g.gain.setValueAtTime(0.14, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    osc.start(); osc.stop(ctx.currentTime + dur);
+  } catch (e) {}
+}
+function confetti() {
+  const c = document.getElementById('confetti'), ctx = c.getContext('2d');
+  c.width = window.innerWidth; c.height = window.innerHeight;
+  const ps = Array.from({length: 70}, () => ({
+    x: Math.random()*c.width, y: -20 - Math.random()*80, w: 8+Math.random()*6, h: 12+Math.random()*6,
+    vx: (Math.random()-0.5)*5, vy: 3+Math.random()*5, rot: Math.random()*360, vr: (Math.random()-0.5)*10,
+    col: ['#D4A243','#15803D','#FAF6EE','#FDE047','#38BDF8'][Math.floor(Math.random()*5)]
+  }));
+  let f = 0;
+  (function step() {
+    ctx.clearRect(0,0,c.width,c.height);
+    ps.forEach(p => { p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180); ctx.fillStyle=p.col; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore(); });
+    if (++f < 80) requestAnimationFrame(step); else ctx.clearRect(0,0,c.width,c.height);
+  })();
+}
+
+function renderSetup() {
+  const n = parseInt(document.getElementById('teamCount').value);
+  const box = document.getElementById('teamInputs'); box.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    box.innerHTML += `
+      <div class="team-cfg">
+        <div style="font-weight:bold; color:#0F5132;">المجموعة ${i+1} (مفتاح الجرس: ${KEYS[i]})</div>
+        <input type="text" id="tn_${i}" value="${DEF_NAMES[i]}">
+        <label style="font-size:14px;">اللون: </label>
+        <input type="color" id="tc_${i}" value="${DEF_COLS[i]}">
+      </div>`;
+  }
+}
+renderSetup();
+
+function startGame() {
+  const n = parseInt(document.getElementById('teamCount').value);
+  teams = [];
+  for (let i = 0; i < n; i++) {
+    teams.push({ name: document.getElementById('tn_' + i).value || DEF_NAMES[i], color: document.getElementById('tc_' + i).value, score: 0, key: KEYS[i] });
+  }
+  document.getElementById('setupScreen').style.display = 'none';
+  document.getElementById('gameScreen').style.display = 'block';
+  renderScoreboard();
+  renderBuzzer();
+  renderRound();
+}
+
+function renderScoreboard() {
+  const maxS = Math.max(10, ...teams.map(t => t.score));
+  const topS = Math.max(...teams.map(t => t.score));
+  const sb = document.getElementById('scoreboard'); sb.innerHTML = '';
+  teams.forEach((t, i) => {
+    const isLead = topS > 0 && t.score === topS;
+    sb.innerHTML += `
+      <div class="sb-col ${isLead?'leader':''} ${i===activeTeam?'active-buzzer':''}">
+        <div class="crown">المتصدر</div>
+        <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:17px;">
+          <span>${t.name}</span>
+          <span style="color:#FDE047;">${t.score} نقطة</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, t.score/maxS*100)}%; background:${t.color};"></div></div>
+      </div>`;
+  });
+}
+
+function renderBuzzer() {
+  const br = document.getElementById('buzzerRow'); br.innerHTML = '<span style="font-weight:bold;align-self:center;">الجرس السريع (اضغط المفتاح أو الزر):</span>';
+  teams.forEach((t, i) => {
+    const b = document.createElement('button');
+    b.className = 'buzz-btn' + (i === activeTeam ? ' chosen' : '');
+    b.style.background = t.color;
+    b.textContent = `${t.name} [${t.key}]`;
+    b.onclick = () => selectTeam(i);
+    br.appendChild(b);
+  });
+}
+
+function selectTeam(i) {
+  activeTeam = i; tone(660, 0.14);
+  renderScoreboard(); renderBuzzer();
+}
+
+document.addEventListener('keydown', e => {
+  if (document.getElementById('gameScreen').style.display === 'none') return;
+  const k = e.key.toUpperCase();
+  const idx = teams.findIndex(t => t.key === k);
+  if (idx !== -1) selectTeam(idx);
+  if (e.key === 'ArrowLeft' && document.getElementById('nextBtn').style.display === 'inline-block') nextRound();
+});
+
+const ROUNDS = [
+  {
+    type: 'sort', label: 'سحب وإفلات: صنّف البطاقات', double: false,
+    q: 'اسحب كل بطاقة (أو انقر عليها ثم على السلة) لتصنيفها إلى «عبادة مشروعة» أو «عمل محرّم / شركي»:',
+    items: [
+      { txt: 'الاعتكاف في المسجد في رمضان', bin: 'ok' },
+      { txt: 'الطواف حول قبر أو ضريح', bin: 'err' },
+      { txt: 'العكوف عند شجرة طلباً للبركة', bin: 'err' },
+      { txt: 'الطواف بالكعبة ٧ أشواط', bin: 'ok' }
+    ],
+    fb: 'أحسنت! الطواف بالكعبة والاعتكاف في المسجد عبادتان مشروعتان، أما الطواف بغير الكعبة والعكوف على القبور والأشجار فشرك أكبر محرم.'
+  },
+  {
+    type: 'order', label: 'ترتيب الخطوات بالسحب/الأسهم', double: false,
+    q: 'رتّب خطوات صفة الطواف المشروعة من البداية إلى النهاية (استخدم الأسهم ثم اضغط تحقق):',
+    correct: [
+      '١. النية والطهارة والبدء من الحجر الأسود',
+      '٢. جعل الكعبة عن اليسار والدوران عكس عقارب الساعة',
+      '٣. إتمام سبعة أشواط مع الذكر والدعاء',
+      '٤. صلاة ركعتين خلف مقام إبراهيم عليه السلام'
+    ],
+    fb: 'ممتاز! هذا هو الترتيب الصحيح لصفة الطواف المشروعة (نشاط الكتاب ص ٥١).'
+  },
+  {
+    type: 'verse', label: 'اسحب الكلمة لإكمال الآية (مضاعفة النقاط ×٢)', double: true,
+    q: 'اسحب الكلمة الصحيحة من الكتاب لإكمال الآية الكريمة:',
+    before: 'قال تعالى: ﴿ قُلْ إِنَّ صَلَاتِي وَ ', after: ' وَمَحْيَايَ وَمَمَاتِي لِلَّهِ رَبِّ الْعَالَمِينَ ﴾',
+    tiles: ['نُسُكِي', 'طَوَافِي', 'سَعْيِي'], ans: 0,
+    fb: 'رائع! «نسكي» أي ذبحي — وهو الدليل الذي يربط درس الذبح بالطواف والعكوف (الأنعام: ١٦٢).'
+  },
+  {
+    type: 'tf', label: 'صح / خطأ بمؤقت دائري سريع', double: false,
+    q: 'العبارة: «الذبح لغير الله تقرّباً لصنم أو جنّ يُعدّ مكروهاً فقط ويجوز الأكل منه».',
+    ans: false,
+    fb: 'خطأ! الذبح لغير الله شرك أكبر محرم ولا يجوز الأكل منه، لحديث: «لعن الله من ذبح لغير الله» (ص ٤٨).'
+  },
+  {
+    type: 'verse', label: 'اسحب الكلمة لإكمال الآية', double: false,
+    q: 'أكمل الآية الكريمة الدالة على حرمة الطواف بغير الكعبة:',
+    before: 'قال تعالى: ﴿ أَن لَّا تُشْرِكْ بِي شَيْئًا وَطَهِّرْ بَيْتِيَ ', after: ' وَالْقَائِمِينَ وَالرُّكَّعِ السُّجُودِ ﴾',
+    tiles: ['لِلطَّائِفِينَ', 'لِلْمُسَافِرِينَ', 'لِلْبَانِينَ'], ans: 0,
+    fb: 'أحسنت! ﴿ وَطَهِّرْ بَيْتِيَ لِلطَّائِفِينَ ﴾ — وطهّر بيتي: من الشرك والكفر وسائر النجاسات (ص ٥٠).'
+  },
+  {
+    type: 'tf', label: 'صح / خطأ بمؤقت دائري سريع', double: false,
+    q: 'العبارة: «من عمل عملاً ليس عليه أمر النبي صلى الله عليه وسلم فهو مردود غير مقبول».',
+    ans: true,
+    fb: 'صحيح! لحديث أم المؤمنين عائشة رضي الله عنها: «من عمل عملاً ليس عليه أمرنا فهو رد» (ص ٥٠).'
+  }
+];
+
+function award(pts) {
+  const r = ROUNDS[roundIdx];
+  const gain = r.double ? pts * 2 : pts;
+  teams[activeTeam].score += gain;
+  renderScoreboard();
+  const b = document.getElementById('gameBoard');
+  b.classList.add('flash-ok'); setTimeout(() => b.classList.remove('flash-ok'), 500);
+  tone(880, 0.25); confetti();
+  return gain;
+}
+
+function failShake(msg) {
+  const b = document.getElementById('gameBoard');
+  b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+  tone(190, 0.3, 'sawtooth');
+  const fb = document.getElementById('fbBox');
+  fb.className = 'fb-box err'; fb.textContent = msg;
+}
+
+function finishRound(msg) {
+  if (tfTimer) { clearInterval(tfTimer); tfTimer = null; }
+  const fb = document.getElementById('fbBox');
+  fb.className = 'fb-box ok'; fb.textContent = msg;
+  const nb = document.getElementById('nextBtn');
+  nb.style.display = 'inline-block';
+  nb.textContent = (roundIdx === ROUNDS.length - 1) ? 'عرض منصة التتويج' : 'الجولة التالية (←)';
+}
+
+function renderRound() {
+  if (tfTimer) { clearInterval(tfTimer); tfTimer = null; }
+  const r = ROUNDS[roundIdx];
+  document.getElementById('rNum').textContent = roundIdx + 1;
+  document.getElementById('rType').textContent = r.label;
+  document.getElementById('qHead').textContent = r.q;
+  document.getElementById('doubleBanner').className = 'double-banner' + (r.double ? ' show' : '');
+  document.getElementById('fbBox').className = 'fb-box';
+  document.getElementById('nextBtn').style.display = 'none';
+
+  const host = document.getElementById('host'); host.innerHTML = '';
+
+  if (r.type === 'sort') {
+    let remaining = r.items.length;
+    const cards = document.createElement('div'); cards.className = 'drag-cards';
+    r.items.forEach((it, i) => {
+      const d = document.createElement('div'); d.className = 'drag-item'; d.draggable = true;
+      d.textContent = it.txt; d.dataset.bin = it.bin; d.id = 'di_' + i;
+      d.ondragstart = e => e.dataTransfer.setData('text/plain', d.id);
+      d.onclick = () => { document.querySelectorAll('.drag-item').forEach(x=>x.classList.remove('selected')); d.classList.add('selected'); selectedDrag = d; };
+      cards.appendChild(d);
+    });
+    host.appendChild(cards);
+    const bins = document.createElement('div'); bins.className = 'bins-row';
+    const bOk = document.createElement('div'); bOk.className = 'drop-bin'; bOk.textContent = 'سلة: عبادة مشروعة ✓';
+    const bErr = document.createElement('div'); bErr.className = 'drop-bin err-bin'; bErr.textContent = 'سلة: عمل محرّم / شركي ✗';
+    const handleDrop = (binType, el) => {
+      if (!el) return;
+      if (el.dataset.bin === binType) {
+        el.remove(); selectedDrag = null; remaining--;
+        award(5);
+        if (remaining === 0) finishRound(r.fb);
+      } else {
+        failShake('تصنيف غير صحيح! تأمل: هل الفعل موافق للتوحيد والشرع أم لا؟');
+      }
+    };
+    [ [bOk, 'ok'], [bErr, 'err'] ].forEach(([binEl, bt]) => {
+      binEl.ondragover = e => e.preventDefault();
+      binEl.ondrop = e => { e.preventDefault(); handleDrop(bt, document.getElementById(e.dataTransfer.getData('text/plain'))); };
+      binEl.onclick = () => handleDrop(bt, selectedDrag);
+      bins.appendChild(binEl);
+    });
+    host.appendChild(bins);
+  }
+  else if (r.type === 'order') {
+    let cur = [r.correct[2], r.correct[0], r.correct[3], r.correct[1]];
+    const list = document.createElement('div'); list.className = 'order-list';
+    const draw = () => {
+      list.innerHTML = '';
+      cur.forEach((txt, i) => {
+        const row = document.createElement('div'); row.className = 'ord-item';
+        row.innerHTML = `<span>${txt}</span><div class="ord-arrows">
+          <button onclick="moveOrd(${i},-1)">▲</button><button onclick="moveOrd(${i},1)">▼</button></div>`;
+        list.appendChild(row);
+      });
+    };
+    window.moveOrd = (i, d) => {
+      const ni = i + d; if (ni < 0 || ni >= cur.length) return;
+      [cur[i], cur[ni]] = [cur[ni], cur[i]]; draw();
+    };
+    draw(); host.appendChild(list);
+    const chk = document.createElement('button'); chk.className = 'btn-start'; chk.style.marginTop = '14px'; chk.textContent = 'تحقّق من الترتيب';
+    chk.onclick = () => {
+      if (cur.every((v, i) => v === r.correct[i])) { const g = award(15); finishRound(`ممتاز (+${g} نقطة)! ${r.fb}`); }
+      else failShake('الترتيب غير دقيق بعد! تذكّر: نبدأ بالحجر الأسود، ثم الكعبة عن اليسار، ثم ٧ أشواط، ثم ركعتين.');
+    };
+    host.appendChild(chk);
+  }
+  else if (r.type === 'verse') {
+    const vb = document.createElement('div'); vb.className = 'verse-box';
+    vb.innerHTML = `${r.before}<span class="drop-blank" id="vBlank">اسحب الكلمة هنا</span>${r.after}`;
+    host.appendChild(vb);
+    const row = document.createElement('div'); row.className = 'drag-cards';
+    r.tiles.forEach((t, i) => {
+      const d = document.createElement('div'); d.className = 'drag-item'; d.draggable = true; d.textContent = t; d.id = 'vt_' + i;
+      d.ondragstart = e => e.dataTransfer.setData('text/plain', i);
+      d.onclick = () => checkVerse(i);
+      row.appendChild(d);
+    });
+    const checkVerse = (i) => {
+      if (i === r.ans) {
+        document.getElementById('vBlank').textContent = r.tiles[i];
+        const g = award(15); finishRound(`أحسنت (+${g} نقطة)! ${r.fb}`);
+      } else failShake('حاول مجدداً! راجع الآية في الكتاب المدرسي.');
+    };
+    const bl = vb.querySelector('#vBlank');
+    bl.ondragover = e => e.preventDefault();
+    bl.ondrop = e => { e.preventDefault(); checkVerse(parseInt(e.dataTransfer.getData('text/plain'))); };
+    host.appendChild(row);
+  }
+  else if (r.type === 'tf') {
+    host.innerHTML = `
+      <div class="tf-wrap">
+        <svg viewBox="0 0 100 100" width="100" height="100">
+          <circle cx="50" cy="50" r="42" fill="none" stroke="#E2E8F0" stroke-width="10"/>
+          <circle id="ring" cx="50" cy="50" r="42" fill="none" stroke="#0F5132" stroke-width="10" stroke-dasharray="264" stroke-dashoffset="0" transform="rotate(-90 50 50)"/>
+          <text id="secTxt" x="50" y="57" text-anchor="middle" font-size="26" font-weight="bold" fill="#06251D">15</text>
+        </svg>
+        <div class="tf-btns">
+          <button class="tf-btn tf-t" id="btT">صحيحة ✓</button>
+          <button class="tf-btn tf-f" id="btF">خاطئة ✗</button>
+        </div>
+      </div>`;
+    let sec = 15;
+    const ansTF = (v) => {
+      document.getElementById('btT').disabled = true; document.getElementById('btF').disabled = true;
+      if (v === r.ans) { const g = award(15); finishRound(`ممتاز (+${g} نقطة)! ${r.fb}`); }
+      else { if (tfTimer) { clearInterval(tfTimer); tfTimer = null; } failShake(r.fb); document.getElementById('nextBtn').style.display = 'inline-block'; }
+    };
+    document.getElementById('btT').onclick = () => ansTF(true);
+    document.getElementById('btF').onclick = () => ansTF(false);
+    tfTimer = setInterval(() => {
+      sec--;
+      const st = document.getElementById('secTxt'), rg = document.getElementById('ring');
+      if (st) st.textContent = sec;
+      if (rg) rg.setAttribute('stroke-dashoffset', (264 * (1 - sec / 15)).toFixed(1));
+      if (sec <= 5 && sec > 0) tone(980, 0.06);
+      if (sec <= 0) {
+        clearInterval(tfTimer); tfTimer = null;
+        document.getElementById('btT').disabled = true; document.getElementById('btF').disabled = true;
+        failShake('انتهى الوقت! ' + r.fb); document.getElementById('nextBtn').style.display = 'inline-block';
+      }
+    }, 1000);
+  }
+}
+
+function nextRound() {
+  roundIdx++;
+  if (roundIdx < ROUNDS.length) renderRound();
+  else showPodium();
+}
+
+function showPodium() {
+  document.getElementById('gameScreen').style.display = 'none';
+  document.getElementById('podiumScreen').style.display = 'block';
+  const sorted = [...teams].sort((a, b) => b.score - a.score);
+  document.getElementById('winnerTxt').textContent = `الفائز بوسام التميز في التوحيد: ${sorted[0].name} (${sorted[0].score} نقطة)!`;
+  const pod = document.getElementById('podium'); pod.innerHTML = '';
+  const heights = [170, 125, 95];
+  sorted.slice(0, 3).forEach((t, i) => {
+    pod.innerHTML += `<div class="pod-step" style="height:${heights[i]}px; background:${t.color}; border:3px solid var(--gold);">
+      <div style="font-size:26px;">${i+1}</div><div>${t.name}</div><div style="color:#FDE047;">${t.score} نقطة</div></div>`;
+  });
+  confetti();
+}
+</script>
+</body>
+</html>
